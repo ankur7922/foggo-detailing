@@ -1,14 +1,18 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-
-import { useToast } from '@/components/ui/use-toast';
+import Button from '@mui/material/Button';
+import TextField from '@mui/material/TextField';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CardHeader from '@mui/material/CardHeader';
+import Typography from '@mui/material/Typography';
+import MenuItem from '@mui/material/MenuItem';
+import Select from '@mui/material/Select';
+import InputLabel from '@mui/material/InputLabel';
+import FormControl from '@mui/material/FormControl';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
 import { 
   Car, 
   Sparkles, 
@@ -79,7 +83,7 @@ const FoggCarDetailingWebsite: React.FC = () => {
     message: ''
   });
 
-  const { toast } = useToast();
+  const [snackbar, setSnackbar] = useState<{open: boolean, message: string, severity: 'success' | 'error' | 'info'}>({open: false, message: '', severity: 'success'});
 
   // Note: EmailJS initialization removed for demo (install @emailjs/browser for production)
   useEffect(() => {
@@ -105,11 +109,7 @@ const FoggCarDetailingWebsite: React.FC = () => {
     // Validation
     if (!bookingData.name || !bookingData.email || !bookingData.phone || 
         !bookingData.service || !bookingData.date || !bookingData.time || !bookingData.vehicleType) {
-      toast({
-        title: "Missing Information",
-        description: "Please fill in all required fields.",
-        variant: "destructive",
-      });
+      setSnackbar({open: true, message: "Please fill in all required fields.", severity: 'error'});
       setIsSubmitting(false);
       return;
     }
@@ -136,10 +136,7 @@ const FoggCarDetailingWebsite: React.FC = () => {
       const result = await emailjs.send(serviceId, templateId, templateParams);
 
       if (result.status === 200) {
-        toast({
-          title: "Booking Submitted Successfully!",
-          description: "We'll contact you within 24 hours to confirm your appointment.",
-        });
+        setSnackbar({open: true, message: "Booking Submitted Successfully! We'll contact you within 24 hours to confirm your appointment.", severity: 'success'});
         
         setShowBookingDialog(false);
         setBookingData({
@@ -157,11 +154,7 @@ const FoggCarDetailingWebsite: React.FC = () => {
       }
     } catch (error) {
       console.error('Email error:', error);
-      toast({
-        title: "Booking Failed",
-        description: "Please try again or call us at (672) 324-2054.",
-        variant: "destructive",
-      });
+      setSnackbar({open: true, message: "Booking Failed. Please try again or call us at (672) 324-2054.", severity: 'error'});
     }
     setIsSubmitting(false);
   };
@@ -262,8 +255,50 @@ const FoggCarDetailingWebsite: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* ...existing code... (UI and logic as provided) */}
+    <div style={{ minHeight: '100vh', background: '#f5f5f5', padding: 24 }}>
+      <Card style={{ maxWidth: 600, margin: '40px auto', padding: 24 }}>
+        <CardHeader
+          title={<Typography variant="h5">Book Your Car Detailing Service</Typography>}
+          subheader={<Typography variant="subtitle1">Fill out the form below and we'll contact you to confirm your appointment</Typography>}
+        />
+        <CardContent>
+          <form onSubmit={handleBookingSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <TextField label="Full Name" value={bookingData.name} onChange={e => handleInputChange('name', e.target.value)} required />
+            <TextField label="Email" type="email" value={bookingData.email} onChange={e => handleInputChange('email', e.target.value)} required />
+            <TextField label="Phone Number" type="tel" value={bookingData.phone} onChange={e => handleInputChange('phone', e.target.value)} required />
+            <FormControl required>
+              <InputLabel>Vehicle Type</InputLabel>
+              <Select value={bookingData.vehicleType} label="Vehicle Type" onChange={e => handleInputChange('vehicleType', e.target.value as string)}>
+                {vehicleTypes.map(type => <MenuItem key={type} value={type}>{type}</MenuItem>)}
+              </Select>
+            </FormControl>
+            <FormControl required>
+              <InputLabel>Service Package</InputLabel>
+              <Select value={bookingData.service} label="Service Package" onChange={e => handleInputChange('service', e.target.value as string)}>
+                <MenuItem value="exterior-only">Exterior Only Package ($100-120)</MenuItem>
+                <MenuItem value="interior-only">Interior Only Package ($100-130)</MenuItem>
+                <MenuItem value="complete-detail">Complete Detail ($190)</MenuItem>
+              </Select>
+            </FormControl>
+            <TextField label="Preferred Date" type="date" InputLabelProps={{ shrink: true }} value={bookingData.date} onChange={e => handleInputChange('date', e.target.value)} required inputProps={{ min: getMinDate() }} />
+            <FormControl required>
+              <InputLabel>Preferred Time</InputLabel>
+              <Select value={bookingData.time} label="Preferred Time" onChange={e => handleInputChange('time', e.target.value as string)}>
+                {timeSlots.map(slot => <MenuItem key={slot} value={slot}>{slot}</MenuItem>)}
+              </Select>
+            </FormControl>
+            <TextField label="Additional Message (Optional)" multiline minRows={3} value={bookingData.message} onChange={e => handleInputChange('message', e.target.value)} />
+            <Button type="submit" variant="contained" color="primary" disabled={isSubmitting} style={{ marginTop: 16 }}>
+              {isSubmitting ? 'Submitting...' : 'Submit Booking Request'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+      <Snackbar open={snackbar.open} autoHideDuration={6000} onClose={() => setSnackbar(s => ({...s, open: false}))}>
+        <Alert onClose={() => setSnackbar(s => ({...s, open: false}))} severity={snackbar.severity} sx={{ width: '100%' }}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </div>
   );
 };
